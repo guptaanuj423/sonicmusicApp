@@ -43,6 +43,16 @@ export function createApp(clientId:string, jamendo = new Jamendo(clientId), orig
   router.get('/trending',async(req,res)=>res.json(await jamendo.tracks({...pagination(req),order:'popularity_week'})));
   router.get('/popular',async(req,res)=>res.json(await jamendo.tracks({...pagination(req),order:'popularity_total'})));
   router.get('/new-releases',async(req,res)=>res.json(await jamendo.tracks({...pagination(req),order:'releasedate_desc'})));
+  // Match the language of the lyrics. Keyword search remains a separate route.
+  const vocalLanguages = new Set(['hi', 'pa', 'ta', 'te', 'bn', 'mr']);
+  router.get('/language/:code', async (req, res) => {
+    const lang = String(req.params.code).trim().toLowerCase();
+    if (!vocalLanguages.has(lang)) throw new ApiError(400, 'Unsupported lyrics language.');
+    const tracks = await jamendo.tracks({
+      ...pagination(req), lang, vocalinstrumental: 'vocal', order: 'popularity_total'
+    });
+    res.json(tracks);
+  });
   router.get('/search',async(req,res)=>{
     const search=text(req.query.q);
     if(!search) return res.json([]);
