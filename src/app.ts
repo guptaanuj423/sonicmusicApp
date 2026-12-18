@@ -1,8 +1,16 @@
 import express, {Request, Response, NextFunction} from 'express';
 import cors from 'cors';
-import helmet from 'helmet';
+import helmetImport from 'helmet';
 import {rateLimit} from 'express-rate-limit';
 import {Jamendo, ApiError} from './jamendo.js';
+type HelmetFactory = () => express.RequestHandler;
+
+function resolveHelmet(mod: HelmetFactory | { default: HelmetFactory }) {
+  return typeof mod === 'function' ? mod : mod.default;
+}
+
+const helmet = resolveHelmet(helmetImport);
+
 const genres = ['pop','rock','jazz','hiphop','electronic','classical','acoustic','instrumental','ambient','chillout','indie','dance','metal','folk'];
 const queryString = (v:unknown) => typeof v === 'string' ? v : '';
 function text(v:unknown, limit=100) { return queryString(v).trim().slice(0,limit); }
@@ -85,17 +93,11 @@ export function createApp(clientId:string, jamendo = new Jamendo(clientId), orig
   });
   return app;
 }
+
 const vercelApp = createApp(
     process.env.JAMENDO_CLIENT_ID || '',
     undefined,
-    (process.env.CORS_ORIGINS || '')
-        .split(',')
-        .map(value => value.trim())
-        .filter(Boolean)
+    (process.env.CORS_ORIGINS || '').split(',').map(value => value.trim()).filter(Boolean)
 );
-
-if (process.env.VERCEL === '1') {
-    vercelApp.set('trust proxy', 1);
-}
-
+if (process.env.VERCEL === '1') vercelApp.set('trust proxy', 1);
 export default vercelApp;
